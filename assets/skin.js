@@ -60,7 +60,7 @@
       const f = (tid === m.home_team_id ? H : A)?.raw?.formation;
       const lines = layoutXI(pms.filter((p) => p.team_id === tid), f).filter((l) => l.length);
       return lines.map((ln, li) => {
-        const d0 = 6 + (li / Math.max(1, lines.length - 1)) * 40, x = home ? d0 : 100 - d0;
+        const d0 = 6 + (li / Math.max(1, lines.length - 1)) * 38, x = home ? d0 : 100 - d0;
         return ln.map((p, pi) => { const y0 = 8 + ((pi + 0.5) / ln.length) * 84; return dot(p, x, home ? y0 : 100 - y0); }).join("");
       }).join("");
     };

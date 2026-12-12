@@ -275,3 +275,21 @@ html:root body .legend i{display:inline-block;width:8px;height:8px;border-radius
 html:root body .tabbar{backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
 html:root body .comp-head{margin:0!important;border-radius:0!important;border-inline:0!important}
 html:root body .comp-group{padding:0!important;margin:0!important}
+
+/* === Составы: поле по центру, крупные игроки на десктопе === */
+html:root body .card.luw{margin-inline:auto}
+@media (min-width:900px){
+  html:root body .card.luw{max-width:100%}
+  html:root body .luw .lu-hpitch{container-type:inline-size;aspect-ratio:105/66;margin:0 16px 16px}
+  /* размеры в cqw: игроки растут вместе с полем */
+  html:root body .luw .lu-hpitch .pl{width:10.5cqw;gap:6px}
+  html:root body .luw .lu-hpitch .pl .ph{width:6.2cqw;height:6.2cqw;font-size:1.7cqw}
+  html:root body .luw .lu-hpitch .pl .nm{max-width:100%;font-size:clamp(12px,1.35cqw,15px)}
+  html:root body .luw .lu-hpitch .pl .rt{top:-6px;right:-14px;font-size:clamp(11px,1.15cqw,13px);padding:2px 7px}
+  html:root body .luw .lu-hpitch .pl .so{width:20px;height:20px;left:-7px}
+  html:root body .luw .lu-hpitch .pl .so svg{width:12px;height:12px}
+  html:root body .luw .lu-hpitch .pl .sm{top:-19px;left:-10px;font-size:12px}
+  html:root body .luw .lu-hpitch .pl .cd{width:12px;height:16px}
+  html:root body .luw .lu-hpitch .pl .ga{right:-12px}
+  html:root body .luw .lu-hpitch .pl :is(.gl,.as) svg{width:24px;height:24px}
+}
