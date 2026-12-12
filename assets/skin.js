@@ -92,7 +92,7 @@
       if (!document.getElementById("qpmCss")) { const st = document.createElement("style"); st.id = "qpmCss"; st.textContent = `
 .qpm{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);animation:qpmf .2s}
 .qpm-box{position:relative;width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;border-radius:26px 26px 0 0;background:var(--bg-elev,#fff);color:var(--text,#111);box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:qpmu .28s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
-@keyframes qpmf{from{opacity:0}}@keyframes qpmu{from{transform:translateY(40px);opacity:0}}
+@keyframes qpmf{from{opacity:0}}@keyframes qpmu{from{opacity:0}}
 .qpm-hd{position:relative;padding:22px 16px 14px;text-align:center;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 38%,transparent),transparent)}
 .qpm-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(128,128,128,.22);color:inherit;font-size:22px;line-height:1;cursor:pointer}
 .qpm-av{position:relative;width:92px;height:92px;margin:0 auto 10px}
