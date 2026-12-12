@@ -1465,3 +1465,6 @@ html:root body .hr-item .hr-card.d .hr-pl{min-width:26px;width:auto;height:26px;
 html:root body .hr-item .hr-card.d .hr-mn{width:26px;height:26px;border-radius:7px}
 html:root body .hr-item .hr-card.d .hr-mn img{width:18px!important;height:18px!important}
 }
+/* всегда один баннер на экран, и на широком окне тоже */
+html:root body .hr .hr-item{flex-basis:100%}
+@media(min-width:900px){html:root body .hr .hr-item .hr-card{height:200px}}
