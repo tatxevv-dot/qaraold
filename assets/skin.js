@@ -171,13 +171,9 @@
   function datebar() {
     const bar = document.querySelector(".datebar"); if (!bar || bar.dataset.z) return;
     const on = bar.querySelector(".date.on"); if (!on) return; bar.dataset.z = 1;
-    const ds = $$(".date", bar), i = ds.indexOf(on);
-    const prev = ds[i - 1]?.getAttribute("href") || "#/", next = ds[i + 1]?.getAttribute("href") || "#/";
     const iso = on.getAttribute("href").split("d=")[1] || "";
-    const first = on.firstChild.textContent.trim(), b = on.querySelector("b").textContent.trim();
-    const word = /^(Сегодня|Вчера|Завтра)$/.test(first) ? first : first.charAt(0).toUpperCase() + first.slice(1);
-    bar.innerHTML = `<a class="arrow" href="${prev}" aria-label="Предыдущий день">${ICON.chevL}</a><label class="dpick"><span>${word}, ${b}</span><input type="date" value="${iso}"></label>${first !== "Сегодня" ? `<a class="today" href="#/">Сегодня</a>` : ""}<a class="arrow" href="${next}" aria-label="Следующий день">${ICON.chevR}</a>`;
-    bar.querySelector("input").addEventListener("change", (e) => { if (e.target.value) location.hash = "#/?d=" + e.target.value; });
+    bar.insertAdjacentHTML("beforeend", `<label class="cal" title="Выбрать дату"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" value="${iso}" aria-label="Выбрать дату"></label>`);
+    bar.querySelector(".cal input").addEventListener("change", (e) => { if (e.target.value) location.hash = "#/?d=" + e.target.value; });
   }
   function localnav() {
     const short = { "Личные встречи": "Встречи", "Удары и xG": "Удары", "xG-аналитика": "xG" };
@@ -215,4 +211,16 @@
   const run = () => { q = 0; const t = app.querySelector(".localnav .tabs"), a = t && t.querySelector("a.on"); if (a && !t.dataset.sc) { t.dataset.sc = 1; t.scrollLeft = a.offsetLeft - (t.clientWidth - a.offsetWidth) / 2; } };
   new MutationObserver(() => { if (!q) q = requestAnimationFrame(run); }).observe(app, { childList: true, subtree: true });
   run();
+})();
+
+/* шапка: подписи турниров и отметка открытого раздела */
+(function () {
+  const names = { PL: "АПЛ", PD: "Ла Лига", SA: "Серия А", BL1: "Бундеслига", FL1: "Лига 1", CL: "ЛЧ", NL: "Лига наций" };
+  const links = [...document.querySelectorAll(".gnav-lg a")];
+  const mark = () => links.forEach((a) => {
+    const href = a.getAttribute("href"), here = location.hash === href || location.hash.startsWith(href + "/") || location.hash.startsWith(href + "?");
+    a.classList.toggle("on", here); here ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  });
+  links.forEach((a) => { a.dataset.label = names[a.getAttribute("href").split("/").pop()] || a.title; });
+  window.addEventListener("hashchange", mark); mark();
 })();
