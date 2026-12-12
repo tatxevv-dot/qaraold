@@ -114,7 +114,7 @@ addEventListener("hashchange",function(e){var home=function(u){return /^(#\/?)?(
 <script src="assets/streams.js?v=8"></script>
 <script src="assets/settings.js?v=7"></script>
 <script src="assets/mma.js?v=7"></script>
-<script src="assets/hero.js?v=21"></script>
+<script src="assets/hero.js?v=22"></script>
 <script>(function(){function u(){var h=location.hash;document.querySelectorAll(".gnav-ufc a").forEach(function(a){a.classList.toggle("on",a.dataset.u==="past"?/t=past/.test(h):/rankings/.test(h))})}addEventListener("hashchange",u);u()})()</script>
 <script>(function(){var r=document.documentElement,g=function(){return document.querySelector(".gnav")};function m(){var e=g();if(e)r.style.setProperty("--hh",Math.round(e.getBoundingClientRect().height)+"px")}addEventListener("resize",m);addEventListener("load",m);addEventListener("hashchange",function(){setTimeout(m,60)});if(window.ResizeObserver){var t=setInterval(function(){var e=g();if(e){clearInterval(t);new ResizeObserver(m).observe(e);m()}},100)}m()})()</script>
 </body>
