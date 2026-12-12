@@ -187,7 +187,7 @@
   function tables() {
     $$(".tbl").forEach((t) => {
       if (t.dataset.z) return; t.dataset.z = 1;
-      const ths = $$("thead th", t); if (ths.length <= 6) return;
+      const ths = $$("thead th", t); if (ths.length <= 6) return; if (matchMedia("(min-width:761px)").matches) return;
       const txt = ths.map((h) => h.textContent.replace(/[↓↑]/g, "").trim());
       const keep = new Set([0, 1]);
       ths.forEach((h, i) => { if (h.classList.contains("sorted")) keep.add(i); });

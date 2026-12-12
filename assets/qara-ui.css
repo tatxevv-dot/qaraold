@@ -1,8 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Geologica:wght@600;700;800&display=swap&subset=cyrillic');
 /* qara. UI layer — redesign v1 (ui-ux-pro-max: pitch green + ink, display type, 4.5:1 contrast, 44px touch, reduced-motion) */
 
 :root{
-  --font-display:"Unbounded","Onest",-apple-system,"Segoe UI",sans-serif;
+  --font-display:"Geologica","Golos Text",-apple-system,"Segoe UI",sans-serif;
   --bg:#f8f6f1;--bg-elev:#fffdfa;--bg-sunk:#f2efe8;--fill:#ebe7de;--fill-2:#f3f0e9;
   --text:#16130f;--text-2:#57524a;--text-3:#767068;
   --line:#e0dacf;--line-2:rgba(40,30,15,.08);
