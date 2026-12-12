@@ -1443,3 +1443,25 @@ html:root body .potm .lead .rating,html:root body .potm .lead [class*="rating"]{
 /* highlights / stream player: smaller, centered */
 html:root body .stream-card .st-item{display:flex;justify-content:center}
 html:root body .stream-card .st-box{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+
+/* плашка «Игрок матча»: снимаем фиксированные 22px у .rating, иначе цифра обрезается */
+html:root body .potm .lead .rating{height:auto;min-height:36px;line-height:1;flex:none}
+/* один баннер в «Скоро в эфире» занимает всю ширину */
+html:root body .hr:not(.hr-sk) .hr-item:only-child{flex-basis:100%}
+html:root body .hr:not(.hr-sk) .hr-item:only-child .hr-card{aspect-ratio:auto!important;width:100%}
+/* на всю ширину содержимое не растягиваем: эмблемы считаются в cqw и вылезли бы за карточку */
+html:root body .hr-item:only-child .hr-card.d .hr-tm{width:24%}
+html:root body .hr-item:only-child .hr-card.d .hr-tm.l{left:12%}
+html:root body .hr-item:only-child .hr-card.d .hr-tm.r{right:12%}
+/* на широком одиночном баннере фиксируем размеры, чтобы cqw не раздувал элементы */
+@media(min-width:520px){
+html:root body .hr-item:only-child .hr-card.d .hr-big{height:100%;transform:translateY(-50%)}
+html:root body .hr-item:only-child .hr-card.d .hr-top{top:16px;left:20px;right:20px;font-size:12px}
+html:root body .hr-item:only-child .hr-card.d .hr-lgn img{height:18px;max-width:30px}
+html:root body .hr-item:only-child .hr-card.d .hr-tm{top:18px;height:calc(100% - 32px);gap:8px}
+html:root body .hr-item:only-child .hr-card.d .hr-cw{height:auto;flex:1;min-height:0}
+html:root body .hr-item:only-child .hr-card.d .hr-inf{height:26px;gap:6px;flex:none}
+html:root body .hr-item:only-child .hr-card.d .hr-pl{min-width:26px;width:auto;height:26px;padding:0 6px;font-size:12px}
+html:root body .hr-item:only-child .hr-card.d .hr-mn{width:26px;height:26px;border-radius:7px}
+html:root body .hr-item:only-child .hr-card.d .hr-mn img{width:18px!important;height:18px!important}
+}
