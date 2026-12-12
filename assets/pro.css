@@ -67,8 +67,8 @@ html:root body .gnav-in{max-width:1180px;height:52px;padding-inline:20px;gap:12p
 html:root body .gnav .logo{font-size:20px}
 html:root body .gnav-icons .icon-btn,html:root body .gnav .icon-btn{width:34px;height:34px;border-radius:10px;color:var(--text-2)}
 html:root body .gnav .icon-btn:hover{background:var(--fill);color:var(--text)}
-html:root body .gnav-lg{width:30px;height:30px;border-radius:9px;padding:4px;transition:transform var(--t) var(--spring),box-shadow var(--t)}
-html:root body .gnav-lg:hover{transform:translateY(-2px) scale(1.08)}
+html:root body .gnav-lg a{width:34px;height:34px;border-radius:9px;padding:4px;transition:transform var(--t) var(--spring),box-shadow var(--t)}
+html:root body .gnav-lg a:hover{transform:translateY(-2px) scale(1.08)}
 html:root body .gnav-links a{position:relative;border-radius:9px}
 
 /* ---------- cards ---------- */
@@ -292,4 +292,10 @@ html:root body .card.luw{margin-inline:auto}
   html:root body .luw .lu-hpitch .pl .cd{width:12px;height:16px}
   html:root body .luw .lu-hpitch .pl .ga{right:-12px}
   html:root body .luw .lu-hpitch .pl :is(.gl,.as) svg{width:24px;height:24px}
+}
+
+/* значки турниров в шапке: ровно по центру */
+@media (min-width:901px){
+  html:root body .gnav-in{position:relative}
+  html:root body .gnav-lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;gap:6px}
 }
