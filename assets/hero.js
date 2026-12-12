@@ -117,8 +117,12 @@
     return `<section class="hr"><div class="hr-h"><h2>Скоро в эфире</h2><a href="#/streams">все ›</a></div><div class="hr-wrap"><div class="hr-scroll">${all.map((i) => (i.kind === "m" ? mmaBanner(i) : footballBanner(i))).join("")}</div></div></section>`;
   }
 
-  /* ---------- автолистание + точки ---------- */
-  const DUR = 5; /* секунд на один баннер */
+  /* ---------- автолистание + точки + жесты ---------- */
+  const DUR = 5;          /* секунд на один баннер */
+  const FLIP = 0.18;      /* доля ширины баннера: протянул дальше — листает */
+  const FLICK = 0.4;      /* px/мс: быстрее — это «быстрый свайп» */
+  const WHEEL_IDLE = 110; /* мс без wheel-событий = тачпад «отпущен» */
+  const SLIDE = "transform .42s cubic-bezier(.22,1,.36,1)";
   let curWrap = null;
   document.addEventListener("visibilitychange", () => { if (curWrap) curWrap.classList.toggle("paused", document.hidden); });
   function setup(sec) {
@@ -129,20 +133,139 @@
     const vis = Math.max(1, Math.round(sc.clientWidth / (cards[0].offsetWidth + 12)));
     const pages = cards.length - vis + 1;
     if (pages < 2) return;
-    const step = cards[1].offsetLeft - cards[0].offsetLeft;
+    /* лента: двигаем её transform-ом сами, нативного скролла нет */
+    const track = document.createElement("div");
+    track.className = "hr-track";
+    cards.forEach((c) => track.appendChild(c));
+    sc.appendChild(track);
     wrap.insertAdjacentHTML("beforeend", `<div class="hr-dots">${'<i class="hr-d"><u></u></i>'.repeat(pages)}</div>`);
     const dots = [...wrap.querySelectorAll(".hr-d")];
     const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still) wrap.classList.add("static");
     curWrap = wrap;
-    let idx = -1;
+
+    /* --- геометрия --- */
+    const step = () => cards[1].offsetLeft - cards[0].offsetLeft;
+    const last = cards[cards.length - 1];
+    const maxOff = () => Math.max(0, last.offsetLeft + last.offsetWidth - track.clientWidth);
+    const offFor = (i) => Math.min(i * step(), maxOff());
+    let off = 0, idx = -1;
+    const place = (o) => { off = o; track.style.transform = `translate3d(${-o}px,0,0)`; };
+    const live = () => { try { const m = getComputedStyle(track).transform; return m && m !== "none" ? -new DOMMatrix(m).m41 : off; } catch (e) { return off; } };
+    const nearest = () => { let b = 0, d = Infinity; for (let i = 0; i < pages; i++) { const k = Math.abs(off - offFor(i)); if (k < d) { d = k; b = i; } } return b; };
+    /* взять ленту там, где она сейчас (в т.ч. посреди анимации) */
+    const grab = () => { const o = live(); track.style.transition = "none"; place(o); if (Math.abs(o - offFor(idx)) > 1) idx = nearest(); };
+
+    /* --- резинка: дальше соседнего баннера (и за краями) сопротивление растёт --- */
+    const rub = (o) => { const d = sc.clientWidth * 0.3; return d * (1 - 1 / ((o * 0.55) / d + 1)); };
+    const lim = () => [offFor(Math.max(0, idx - 1)), offFor(Math.min(pages - 1, idx + 1))];
+    const pull = (raw) => { const [lo, hi] = lim(); return raw < lo ? lo - rub(lo - raw) : raw > hi ? hi + rub(raw - hi) : raw; };
+
+    /* --- точки и анимированный переход --- */
     const set = (i) => { dots.forEach((d) => d.classList.remove("on")); void wrap.offsetWidth; idx = i; dots[i].classList.add("on"); };
-    const go = (i) => { sc.scrollTo({ left: i * step, behavior: "smooth" }); set(i); };
-    wrap.addEventListener("animationend", (e) => { if (e.target.closest && e.target.closest(".hr-d.on")) go((idx + 1) % pages); });
+    const slide = (i) => { track.style.transition = SLIDE; place(offFor(i)); set(i); };
     const pause = () => wrap.classList.add("paused"), play = () => wrap.classList.remove("paused");
+    const busy = () => (drag && drag.lock === 1) || wh;
+    wrap.addEventListener("animationend", (e) => { if (e.target.closest && e.target.closest(".hr-d.on") && !busy()) slide((idx + 1) % pages); });
     ["touchstart", "pointerdown", "mouseenter"].forEach((n) => sc.addEventListener(n, pause, { passive: true }));
     ["touchend", "touchcancel", "pointerup", "mouseleave"].forEach((n) => sc.addEventListener(n, play, { passive: true }));
-    let tt; sc.addEventListener("scroll", () => { clearTimeout(tt); tt = setTimeout(() => { const i = Math.min(pages - 1, Math.max(0, Math.round(sc.scrollLeft / step))); if (i !== idx) set(i); }, 120); }, { passive: true });
+
+    /* --- отпускание: >18% ширины или быстрый свайп — листаем на ОДИН баннер, иначе назад --- */
+    const release = (dx, v, cancel) => {
+      let to = idx;
+      if (!cancel) {
+        const flick = Math.abs(v) > FLICK && Math.abs(dx) > 18;
+        const dir = flick ? Math.sign(v) : Math.abs(dx) > cards[0].offsetWidth * FLIP ? Math.sign(dx) : 0;
+        if (dir) to = Math.min(pages - 1, Math.max(0, idx - dir)); /* палец влево → следующий */
+      }
+      slide(to);
+    };
+    const vel = (h) => { const n = h.length; if (n < 2) return 0; const a = h[0], b = h[n - 1]; return b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; };
+    const keep = (h, t) => { while (h.length > 1 && t - h[0][0] > 100) h.shift(); };
+
+    /* --- палец / мышь --- */
+    let drag = null, sup = 0, wh = null, wl = null;
+    sc.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || wh) return;
+      grab();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, base: off, lock: 0, h: [[e.timeStamp, e.clientX]] };
+    });
+    sc.addEventListener("pointermove", (e) => {
+      const d = drag; if (!d || e.pointerId !== d.id || d.lock < 0) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.lock) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        if (Math.abs(dy) > Math.abs(dx)) { d.lock = -1; return; } /* вертикальный скролл страницы — не трогаем */
+        d.lock = 1; sup = 1; pause();
+        try { sc.setPointerCapture(e.pointerId); } catch (_) {}
+        sc.classList.add("dragging");
+      }
+      d.h.push([e.timeStamp, e.clientX]); keep(d.h, e.timeStamp);
+      track.style.transition = "none"; place(pull(d.base - dx));
+    });
+    const finish = (e, cancel) => {
+      const d = drag; if (!d || e.pointerId !== d.id) return; drag = null;
+      if (d.lock === 1) {
+        try { sc.releasePointerCapture(e.pointerId); } catch (_) {}
+        sc.classList.remove("dragging");
+        const lx = d.h[d.h.length - 1][1], dx = lx - d.x;
+        d.h.push([e.timeStamp, lx]); keep(d.h, e.timeStamp);
+        release(dx, vel(d.h), cancel);
+        if (cancel) play();
+        setTimeout(() => { sup = 0; }, 60);
+      } else if (Math.abs(off - offFor(idx)) > 1) slide(idx); /* прервали анимацию касанием без жеста — доезжаем */
+    };
+    sc.addEventListener("pointerup", (e) => finish(e, false));
+    sc.addEventListener("pointercancel", (e) => finish(e, true));
+    /* после перетаскивания баннер не открывается */
+    sc.addEventListener("click", (e) => { if (sup) { e.preventDefault(); e.stopPropagation(); } }, true);
+    sc.addEventListener("dragstart", (e) => e.preventDefault());
+
+    /* --- тачпад: горизонтальный wheel --- */
+    const endLock = () => { if (wl) { clearTimeout(wl.t); wl = null; } };
+    const startLock = () => { endLock(); wl = { min: Infinity, t: setTimeout(endLock, WHEEL_IDLE + 20) }; };
+    const wheelEnd = () => {
+      const w = wh; if (!w) return; wh = null; clearTimeout(w.t);
+      release(-w.sum, 0, false);
+      startLock(); /* хвост инерции после этого игнорируем */
+      if (!sc.matches(":hover")) play();
+    };
+    sc.addEventListener("wheel", (e) => {
+      let dx = e.deltaX, dy = e.deltaY;
+      if (e.deltaMode === 1) { dx *= 16; dy *= 16; } else if (e.deltaMode === 2) { dx *= sc.clientWidth; dy *= sc.clientWidth; }
+      if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+      const ax = Math.abs(dx), ay = Math.abs(dy);
+      if (drag && drag.lock === 1) { e.preventDefault(); return; }
+      if (wl) { /* идёт игнор хвоста инерции */
+        if (ay > ax && ay > 2) return; /* это вертикальный скролл страницы */
+        e.preventDefault();
+        if (ax <= wl.min) wl.min = ax;
+        else if (ax > wl.min * 1.6 + 6) endLock(); /* дельта снова растёт — новый жест */
+        if (wl) { clearTimeout(wl.t); wl.t = setTimeout(endLock, WHEEL_IDLE + 20); return; }
+      }
+      if (!wh) {
+        if (ax <= ay || ax < 1 || drag) return; /* вертикальный скролл — не наш */
+        grab(); pause();
+        wh = { sum: 0, base: off, h: [], t: 0 };
+      }
+      e.preventDefault();
+      wh.sum += dx;
+      track.style.transition = "none"; place(pull(wh.base + wh.sum));
+      clearTimeout(wh.t); wh.t = setTimeout(wheelEnd, WHEEL_IDLE);
+      /* инерция тянет сильно дальше соседнего — не растягиваем дальше, листаем/возвращаем сразу */
+      const [lo, hi] = lim(), raw = wh.base + wh.sum, cap = sc.clientWidth * 0.25;
+      if (raw < lo - cap || raw > hi + cap) wheelEnd();
+    }, { passive: false });
+
+    /* --- прочее --- */
+    sc.addEventListener("scroll", () => { sc.scrollLeft = 0; }, { passive: true }); /* фокус на ссылке не должен сдвигать контейнер */
+    sc.addEventListener("focusin", (e) => {
+      const i = cards.indexOf(e.target.closest && e.target.closest(".hr-item")); sc.scrollLeft = 0;
+      if (i < 0 || busy()) return;
+      if (i < idx || i > idx + vis - 1) slide(Math.min(pages - 1, i));
+    });
+    const onResize = () => { if (!sc.isConnected) { removeEventListener("resize", onResize); return; } track.style.transition = "none"; place(offFor(Math.min(idx, pages - 1))); };
+    addEventListener("resize", onResize, { passive: true });
     set(0);
   }
 
@@ -177,9 +300,11 @@
 .hr-h{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px;margin-bottom:12px}
 .hr-h h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--text)}.hr-h a{color:var(--accent);font-weight:700;font-size:16px}
 .hr-wrap{position:relative}
-.hr-scroll{display:flex;gap:12px;overflow-x:auto;padding:0 4px 4px;margin:0 -4px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.hr-scroll::-webkit-scrollbar{display:none}
-.hr-item{flex:0 0 100%;min-width:0;scroll-snap-align:start;display:block;color:var(--text);text-decoration:none}
+.hr-scroll{display:flex;gap:12px;overflow:hidden;padding:0 4px 4px;margin:0 -4px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.hr-scroll.dragging{cursor:grabbing}.hr-scroll.dragging .hr-item{pointer-events:none}
+.hr-scroll img{-webkit-user-drag:none}
+.hr-track{position:relative;display:flex;gap:12px;flex:0 0 100%;min-width:0;will-change:transform}
+.hr-item{flex:0 0 100%;min-width:0;display:block;color:var(--text);text-decoration:none}
 @media(min-width:900px){.hr-item{flex-basis:calc(50% - 6px)}}
 .hr-card{position:relative;aspect-ratio:1.78/1;border-radius:22px;overflow:hidden;color:#fff;background:#20233a}
 ${SKIN_CSS}
