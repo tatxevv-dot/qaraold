@@ -296,11 +296,20 @@ async function viewHome(params) {
   }
   const prev = new Date(dayStart); prev.setDate(prev.getDate() - 7); const next = new Date(dayStart); next.setDate(next.getDate() + 7);
   const favs = favTeams();
-  app().innerHTML = `<div class="wrap"><nav class="qchips" aria-label="Турниры">${COMPS.map((c) => `<a href="#/league/${c.id}"><img src="${c.logo}" alt="">${c.name}</a>`).join("")}</nav>
+  /* смена дня: страницу не перерисовываем, обновляем только календарь и список матчей */
+  const feed = document.querySelector("#app #feed"), quiet = !!feed;
+  const seq = (window.__homeSeq = (window.__homeSeq || 0) + 1);
+  const fresh = () => seq === window.__homeSeq;
+  const datebar = `<a class="arrow" href="#/?d=${iso(prev)}" aria-label="Неделя назад">${ICON.chevL}</a><div class="dates">${dates}</div><a class="arrow" href="#/?d=${iso(next)}" aria-label="Неделя вперёд">${ICON.chevR}</a>`;
+  if (quiet) {
+    feed.classList.add("quiet");
+    const bar = feed.querySelector(".datebar"); delete bar.dataset.z; bar.innerHTML = datebar;
+    const fb = feed.querySelector("#feedBody"); fb.style.minHeight = Math.min(fb.offsetHeight, window.innerHeight) + "px"; fb.style.opacity = ".45";
+  } else app().innerHTML = `<div class="wrap"><nav class="qchips" aria-label="Турниры">${COMPS.map((c) => `<a href="#/league/${c.id}"><img src="${c.logo}" alt="">${c.name}</a>`).join("")}</nav>
     <div class="cols two">
     <main>
       <div class="card" id="feed">
-        <div class="datebar"><a class="arrow" href="#/?d=${iso(prev)}" aria-label="Неделя назад">${ICON.chevL}</a><div class="dates">${dates}</div><a class="arrow" href="#/?d=${iso(next)}" aria-label="Неделя вперёд">${ICON.chevR}</a></div>
+        <div class="datebar">${datebar}</div>
         <div class="feed-tools">
           <div class="seg" id="fseg"><button data-f="all">Все матчи</button><button data-f="live"><span class="live-toggle"><span class="live-dot"></span>Live</span></button><button data-f="fav">Мои</button></div>
           <div class="seg" id="sseg" style="margin-left:auto"><button data-s="comp">Турниры</button><button data-s="time">Время</button></div>
@@ -333,26 +342,30 @@ async function viewHome(params) {
       return `<div class="comp-group"><a class="comp-head" href="#/league/${c.id}"><img src="${c.logo}" alt=""><span class="nm">${c.country} · ${c.name}</span><span class="cnt">${lv ? `<span class="live-dot"></span> ${lv} / ` : ""}${ms.length}</span></a>${ms.map((m) => matchRow(m)).join("")}</div>`;
     }).join("");
   };
-  $("#fseg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.filter = b.dataset.f; store.set("homeFilter", state.filter); setSeg(); draw(); });
-  $("#sseg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.sort = b.dataset.s; store.set("homeSort", state.sort); setSeg(); draw(); });
+  $("#fseg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.filter = b.dataset.f; store.set("homeFilter", state.filter); setSeg(); draw(); };
+  $("#sseg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.sort = b.dataset.s; store.set("homeSort", state.sort); setSeg(); draw(); };
   const nearDays = async () => {
     const [pv, nx] = await Promise.all([
       run(sb.from("matches").select("utc_date").lt("utc_date", dayStart.toISOString()).order("utc_date", { ascending: false }).limit(1)),
       run(sb.from("matches").select("utc_date").gte("utc_date", dayEnd.toISOString()).order("utc_date").limit(1)),
     ]);
-    const el = $("#nearBtns"); if (!el) return;
+    const el = $("#nearBtns"); if (!el || !fresh()) return;
     const arr = (d) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
     const btn = (r, t) => { if (!r?.[0]) return ""; const dt = fmtDate(r[0].utc_date, { day: "numeric", month: "long" }), label = (t === "next" ? "Ближайшие матчи · " : "Прошлый тур · ") + dt; return `<a class="near ${t}" href="#/?d=${iso(new Date(r[0].utc_date))}" title="${label}" aria-label="${label}">${t === "next" ? `<span>${dt}</span>${arr("M9 6l6 6-6 6")}` : `${arr("M15 6l-6 6 6 6")}<span>${dt}</span>`}</a>`; };
     el.innerHTML = btn(pv, "prev") + btn(nx, "next");
   };
   const load = async () => {
-    matches = await run(sb.from("matches").select(M_SEL).gte("utc_date", dayStart.toISOString()).lt("utc_date", dayEnd.toISOString()).order("utc_date"));
+    const rows = await run(sb.from("matches").select(M_SEL).gte("utc_date", dayStart.toISOString()).lt("utc_date", dayEnd.toISOString()).order("utc_date"));
+    if (!fresh()) return; /* пока грузили, выбрали другой день */
+    matches = rows;
     const now = Date.now(); matches.forEach((m) => { m._t = now; });
     draw();
+    const fb = $("#feedBody"); if (fb) fb.style.opacity = "";
   };
   await load();
+  if (!fresh()) return;
   if (+dayStart === +today) refreshTimer = setInterval(() => { if (matches.some((m) => m.status === "LIVE" || m.status === "PAUSED" || (m.status === "SCHEDULED" && new Date(m.utc_date) < new Date()))) load(); }, 10000);
-  homeRight();
+  if (!quiet) homeRight();
 }
 async function homeRight() {
   let cur = store.get("miniComp", "PL");

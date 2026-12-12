@@ -299,3 +299,7 @@ html:root body .card.luw{margin-inline:auto}
   html:root body .gnav-in{position:relative}
   html:root body .gnav-lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;gap:6px}
 }
+
+/* смена дня на главной: без анимаций появления, только мягкая замена списка */
+html:root body #feed #feedBody{transition:opacity .15s ease}
+html:root body #feed.quiet :is(.mrow,.comp-group,.comp-head,.date,.empty-note){animation:none!important}

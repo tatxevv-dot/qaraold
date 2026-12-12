@@ -323,6 +323,8 @@
     /* вкладка того же матча: страницу и плеер не трогаем (app.js меняет только содержимое вкладки) */
     var mm = location.hash.match(/^#\/match\/([^/?]+)/), cm = appEl.querySelector("[data-mid]");
     if (mm && cm && cm.getAttribute("data-mid") === decodeURIComponent(mm[1])) return;
+    /* смена дня на главной: без скелетона и перерисовки, app.js меняет только список матчей */
+    if (/^(#\/?)?(\?.*)?$/.test(location.hash) && appEl.querySelector("#feed")) return;
     loader.start();
     if (appEl.dataset.hash !== location.hash) showPageSkeleton();
   }));
